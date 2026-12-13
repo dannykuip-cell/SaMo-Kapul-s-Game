@@ -1,0 +1,851 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Three Men's Morris</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  padding: 18px;
+  font-family: Arial, sans-serif;
+  color: white;
+  background: radial-gradient(circle at top, #253b59, #101827 75%);
+}
+
+.container {
+  max-width: 600px;
+  margin: auto;
+  text-align: center;
+}
+
+h1 {
+  color: #facc66;
+  margin-bottom: 5px;
+  font-size: clamp(27px, 6vw, 38px);
+}
+
+.subtitle {
+  color: #aebbd0;
+  margin-bottom: 22px;
+}
+
+.panel {
+  background: #1b2940;
+  border: 1px solid #394d6b;
+  border-radius: 17px;
+  padding: 16px;
+  margin-bottom: 15px;
+  box-shadow: 0 8px 25px #0004;
+}
+
+label {
+  display: block;
+  text-align: left;
+  color: #aebbd0;
+  font-size: 12px;
+  margin-bottom: 7px;
+}
+
+select {
+  width: 100%;
+  padding: 12px;
+  border-radius: 9px;
+  background: #101827;
+  color: white;
+  border: 1px solid #526580;
+  font-size: 15px;
+}
+
+.scoreboard {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.score {
+  background: #101827;
+  border: 2px solid transparent;
+  padding: 13px;
+  border-radius: 12px;
+}
+
+.score.active.p1 {
+  border-color: #38bdf8;
+}
+
+.score.active.p2 {
+  border-color: #fb7185;
+}
+
+.score strong {
+  display: block;
+  font-size: 25px;
+  margin-top: 7px;
+}
+
+.p1text { color: #38bdf8; }
+.p2text { color: #fb7185; }
+
+.status {
+  color: #facc66;
+  font-weight: bold;
+  font-size: 17px;
+  min-height: 28px;
+  margin-top: 17px;
+}
+
+.instruction {
+  color: #b8c5d8;
+  font-size: 13px;
+  line-height: 1.6;
+  margin-top: 7px;
+}
+
+.board-wrap {
+  width: 100%;
+  max-width: 410px;
+  margin: 5px auto;
+  position: relative;
+}
+
+svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  overflow: visible;
+}
+
+.board-lines {
+  stroke: #d4a84f;
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+
+.node {
+  cursor: pointer;
+}
+
+.node circle {
+  fill: #e4d5b8;
+  stroke: #9b753d;
+  stroke-width: 3;
+  transition: .2s;
+}
+
+.node:hover circle {
+  stroke: #facc66;
+  stroke-width: 7;
+}
+
+.node.selected circle {
+  stroke: #facc66;
+  stroke-width: 8;
+}
+
+.node.p1 circle {
+  fill: #38bdf8;
+  stroke: #d8f5ff;
+}
+
+.node.p2 circle {
+  fill: #fb7185;
+  stroke: #ffe0e5;
+}
+
+.node.winning circle {
+  stroke: #facc66;
+  stroke-width: 9;
+  filter: drop-shadow(0 0 8px #facc66);
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 15px;
+}
+
+button {
+  border: none;
+  padding: 12px 18px;
+  border-radius: 9px;
+  font-weight: bold;
+  font-size: 14px;
+  cursor: pointer;
+  transition: .2s;
+}
+
+button:hover {
+  transform: translateY(-2px);
+}
+
+button:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+.primary {
+  background: #facc66;
+  color: #26180a;
+}
+
+.secondary {
+  background: #34445e;
+  color: white;
+}
+
+.danger {
+  background: #a7354d;
+  color: white;
+}
+
+.message {
+  display: none;
+  background: #283e5c;
+  padding: 18px;
+  border-radius: 12px;
+  margin-top: 15px;
+}
+
+.message.show {
+  display: block;
+}
+
+.message h2 {
+  color: #facc66;
+  margin: 0 0 8px;
+}
+
+.instructions {
+  text-align: left;
+  font-size: 13px;
+  color: #b8c5d8;
+  line-height: 1.8;
+}
+
+.instructions h3 {
+  color: #facc66;
+  margin-top: 0;
+}
+
+footer {
+  color: #71829b;
+  font-size: 11px;
+  margin-top: 20px;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>⚔ THREE MEN'S MORRIS</h1>
+<div class="subtitle">Three pieces. One straight line. Victory!</div>
+
+<div class="panel">
+
+<label>GAME MODE</label>
+<select id="mode" onchange="newGame()">
+  <option value="human">Two Players</option>
+  <option value="computer">Play Against Computer</option>
+</select>
+
+</div>
+
+<div class="panel">
+
+<div class="scoreboard">
+
+<div class="score active p1" id="score1">
+  <span class="p1text" id="name1">PLAYER 1</span>
+  <strong>🔵 <span id="count1">3</span></strong>
+  <small>Blue pieces</small>
+</div>
+
+<div class="score p2" id="score2">
+  <span class="p2text" id="name2">PLAYER 2</span>
+  <strong>🔴 <span id="count2">3</span></strong>
+  <small>Red pieces</small>
+</div>
+
+</div>
+
+<div class="status" id="status">Player 1: Place a piece</div>
+<div class="instruction" id="instruction">
+  Select an empty position on the board.
+</div>
+
+</div>
+
+<div class="panel">
+
+<div class="board-wrap">
+<svg viewBox="0 0 400 400" id="board">
+
+<!-- Board lines -->
+<g class="board-lines" fill="none">
+  <path d="M50 50 H350 V350 H50 Z"/>
+  <path d="M50 200 H350"/>
+  <path d="M200 50 V350"/>
+  <path d="M50 50 L350 350"/>
+  <path d="M350 50 L50 350"/>
+</g>
+
+<!-- All nine positions -->
+<g id="nodes"></g>
+
+</svg>
+</div>
+
+<div class="controls">
+  <button class="primary" onclick="newGame()">New Game</button>
+  <button class="secondary" onclick="restartGame()">Restart</button>
+  <button class="danger" onclick="resetGame()">Reset</button>
+</div>
+
+<div class="message" id="message">
+  <h2 id="winner">Winner!</h2>
+  <p id="result"></p>
+  <button class="primary" onclick="newGame()">Play Again</button>
+</div>
+
+</div>
+
+<div class="panel instructions">
+<h3>📖 How to Play</h3>
+
+<strong>1. Placement phase</strong><br>
+Each player takes turns placing three pieces on the board.
+
+<br>
+
+<strong>2. Movement phase</strong><br>
+After all six pieces are placed, select one of your pieces and move it to an adjacent empty position connected by a board line.
+
+<br>
+
+<strong>3. Winning</strong><br>
+Get all three of your pieces in a straight line to win.
+
+<br>
+
+<strong>4. Important rule</strong><br>
+You cannot jump over other positions. If you have no legal moves, you lose.
+</div>
+
+<footer>
+THREE MEN'S MORRIS · CLASSIC STRATEGY GAME
+</footer>
+
+</div>
+
+<script>
+
+// BOARD CONFIGURATION
+
+const positions = [
+  [50,50], [200,50], [350,50],
+  [50,200], [200,200], [350,200],
+  [50,350], [200,350], [350,350]
+];
+
+// Legal connections between positions.
+// Each connection represents one playable board line.
+
+const connections = [
+  [0,1], [1,2],
+  [3,4], [4,5],
+  [6,7], [7,8],
+  [0,3], [3,6],
+  [1,4], [4,7],
+  [2,5], [5,8],
+  [0,4], [2,4],
+  [4,6], [4,8]
+];
+
+// Winning combinations
+
+const wins = [
+  [0,1,2],
+  [3,4,5],
+  [6,7,8],
+  [0,3,6],
+  [1,4,7],
+  [2,5,8],
+  [0,4,8],
+  [2,4,6]
+];
+
+let board = Array(9).fill(0);
+let currentPlayer = 1;
+let placed = [0,0,0];
+let selected = null;
+let gameOver = false;
+let phase = "placing";
+let winningLine = [];
+let computerThinking = false;
+
+const nodes = document.getElementById("nodes");
+
+function drawBoard() {
+  nodes.innerHTML = "";
+
+  positions.forEach((pos, index) => {
+    const group = document.createElementNS(
+      "http://www.w3.org/2000/svg", "g"
+    );
+
+    group.setAttribute("class", "node");
+    group.setAttribute("data-index", index);
+
+    const circle = document.createElementNS(
+      "http://www.w3.org/2000/svg", "circle"
+    );
+
+    circle.setAttribute("cx", pos[0]);
+    circle.setAttribute("cy", pos[1]);
+    circle.setAttribute("r", 18);
+
+    group.appendChild(circle);
+
+    group.addEventListener("click", () => play(index));
+
+    nodes.appendChild(group);
+  });
+
+  renderBoard();
+}
+
+function renderBoard() {
+  [...nodes.children].forEach((node, index) => {
+    node.setAttribute("class", "node");
+
+    if (board[index] === 1) node.classList.add("p1");
+    if (board[index] === 2) node.classList.add("p2");
+
+    if (selected === index) {
+      node.classList.add("selected");
+    }
+
+    if (winningLine.includes(index)) {
+      node.classList.add("winning");
+    }
+  });
+
+  document.getElementById("count1").textContent =
+    3 - placed[1];
+
+  document.getElementById("count2").textContent =
+    3 - placed[2];
+
+  document.getElementById("score1").classList.toggle(
+    "active", currentPlayer === 1 && !gameOver
+  );
+
+  document.getElementById("score2").classList.toggle(
+    "active", currentPlayer === 2 && !gameOver
+  );
+
+  document.getElementById("name2").textContent =
+    document.getElementById("mode").value === "computer"
+      ? "COMPUTER"
+      : "PLAYER 2";
+}
+
+function adjacent(a,b) {
+  return connections.some(
+    edge => (edge[0] === a && edge[1] === b) ||
+            (edge[0] === b && edge[1] === a)
+  );
+}
+
+function getNeighbors(position) {
+  return connections
+    .filter(edge => edge.includes(position))
+    .map(edge => edge[0] === position ? edge[1] : edge[0]);
+}
+
+function play(index) {
+  if (gameOver || computerThinking) return;
+
+  if (isComputerTurn()) return;
+
+  if (phase === "placing") {
+    placePiece(index);
+  } else {
+    movePiece(index);
+  }
+}
+
+function placePiece(index) {
+  if (board[index] !== 0) {
+    showStatus("That position is already occupied.");
+    return;
+  }
+
+  board[index] = currentPlayer;
+  placed[currentPlayer]++;
+
+  selected = null;
+
+  if (checkWinner()) {
+    finishGame(currentPlayer);
+    return;
+  }
+
+  if (placed[1] === 3 && placed[2] === 3) {
+    phase = "moving";
+    showStatus("Movement phase! Select one of your pieces.");
+  } else {
+    switchPlayer();
+  }
+
+  renderBoard();
+  computerMoveIfNeeded();
+}
+
+function movePiece(index) {
+  if (selected === null) {
+    if (board[index] !== currentPlayer) {
+      showStatus("Select one of your own pieces.");
+      return;
+    }
+
+    selected = index;
+    showStatus("Now select an adjacent empty position.");
+    renderBoard();
+    return;
+  }
+
+  if (index === selected) {
+    selected = null;
+    renderBoard();
+    return;
+  }
+
+  if (board[index] === currentPlayer) {
+    selected = index;
+    renderBoard();
+    return;
+  }
+
+  if (board[index] !== 0) {
+    showStatus("That position is occupied.");
+    return;
+  }
+
+  if (!adjacent(selected,index)) {
+    showStatus("You can only move along a connected line.");
+    return;
+  }
+
+  board[index] = currentPlayer;
+  board[selected] = 0;
+  selected = null;
+
+  if (checkWinner()) {
+    finishGame(currentPlayer);
+    return;
+  }
+
+  switchPlayer();
+  renderBoard();
+  computerMoveIfNeeded();
+}
+
+function switchPlayer() {
+  currentPlayer = currentPlayer === 1 ? 2 : 1;
+  selected = null;
+
+  if (phase === "placing") {
+    showStatus(playerName(currentPlayer) +
+      ": Place a piece on the board.");
+  } else {
+    showStatus(playerName(currentPlayer) +
+      ": Select a piece to move.");
+  }
+}
+
+function playerName(player) {
+  if (player === 2 &&
+      document.getElementById("mode").value === "computer") {
+    return "Computer";
+  }
+
+  return "Player " + player;
+}
+
+function checkWinner() {
+  for (const line of wins) {
+    const a = line[0];
+
+    if (
+      board[a] !== 0 &&
+      board[a] === board[line[1]] &&
+      board[a] === board[line[2]]
+    ) {
+      winningLine = line;
+      return true;
+    }
+  }
+
+  return false;
+}
+
+function hasMoves(player) {
+  for (let i = 0; i < 9; i++) {
+    if (board[i] === player) {
+      if (getNeighbors(i).some(n => board[n] === 0)) {
+        return true;
+      }
+    }
+  }
+
+  return false;
+}
+
+function finishGame(winner) {
+  gameOver = true;
+  selected = null;
+
+  renderBoard();
+
+  document.getElementById("winner").textContent =
+    "🏆 " + playerName(winner) + " Wins!";
+
+  document.getElementById("result").textContent =
+    "Congratulations! Three pieces in a straight line.";
+
+  document.getElementById("message").classList.add("show");
+
+  showStatus("GAME OVER!");
+}
+
+function showStatus(text) {
+  document.getElementById("status").textContent = text;
+
+  document.getElementById("instruction").textContent =
+    phase === "placing"
+      ? "Take turns placing three pieces each."
+      : "Move one piece along a connected line.";
+}
+
+function isComputerTurn() {
+  return currentPlayer === 2 &&
+    document.getElementById("mode").value === "computer";
+}
+
+// COMPUTER OPPONENT
+
+function computerMoveIfNeeded() {
+  if (!isComputerTurn() || gameOver) return;
+
+  computerThinking = true;
+  renderBoard();
+
+  setTimeout(() => {
+    if (gameOver) {
+      computerThinking = false;
+      return;
+    }
+
+    if (phase === "placing") {
+      computerPlace();
+    } else {
+      computerMove();
+    }
+
+    computerThinking = false;
+
+  }, 650);
+}
+
+function computerPlace() {
+  let empty = board
+    .map((v,i) => v === 0 ? i : -1)
+    .filter(i => i !== -1);
+
+  // Try to win immediately or block the human player.
+
+  let choice = findWinningMove(2, empty);
+
+  if (choice === null) {
+    choice = findWinningMove(1, empty);
+  }
+
+  // Prefer the center or a corner.
+
+  if (choice === null) {
+    const preferred = [4,0,2,6,8,1,3,5,7]
+      .filter(i => board[i] === 0);
+
+    choice = preferred[0];
+  }
+
+  board[choice] = 2;
+  placed[2]++;
+
+  renderBoard();
+
+  if (checkWinner()) {
+    finishGame(2);
+    return;
+  }
+
+  if (placed[1] === 3 && placed[2] === 3) {
+    phase = "moving";
+    showStatus("Movement phase! Your turn.");
+  } else {
+    switchPlayer();
+  }
+
+  computerThinking = false;
+  renderBoard();
+}
+
+function findWinningMove(player, empty) {
+  for (let i of empty) {
+    board[i] = player;
+
+    const won = wins.some(line =>
+      line.every(pos => board[pos] === player)
+    );
+
+    board[i] = 0;
+
+    if (won) return i;
+  }
+
+  return null;
+}
+
+function computerMove() {
+  let possible = [];
+
+  for (let i = 0; i < 9; i++) {
+    if (board[i] === 2) {
+      for (let n of getNeighbors(i)) {
+        if (board[n] === 0) {
+          possible.push([i,n]);
+        }
+      }
+    }
+  }
+
+  if (possible.length === 0) {
+    finishGame(1);
+    return;
+  }
+
+  let choice = null;
+
+  // Try to win.
+
+  for (let move of possible) {
+    const [from,to] = move;
+
+    board[from] = 0;
+    board[to] = 2;
+
+    const won = wins.some(line =>
+      line.every(pos => board[pos] === 2)
+    );
+
+    board[from] = 2;
+    board[to] = 0;
+
+    if (won) {
+      choice = move;
+      break;
+    }
+  }
+
+  // Block the opponent's immediate win.
+
+  if (!choice) {
+    for (let move of possible) {
+      const [from,to] = move;
+
+      board[from] = 0;
+      board[to] = 1;
+
+      const threat = wins.some(line =>
+        line.every(pos => board[pos] === 1)
+      );
+
+      board[from] = 2;
+      board[to] = 0;
+
+      if (threat) {
+        choice = move;
+        break;
+      }
+    }
+  }
+
+  // Otherwise choose a legal move.
+
+  if (!choice) {
+    choice = possible[Math.floor(Math.random() * possible.length)];
+  }
+
+  const [from,to] = choice;
+
+  board[from] = 0;
+  board[to] = 2;
+
+  if (checkWinner()) {
+    finishGame(2);
+    return;
+  }
+
+  switchPlayer();
+  renderBoard();
+}
+
+function newGame() {
+  board = Array(9).fill(0);
+  placed = [0,0,0];
+  currentPlayer = 1;
+  selected = null;
+  gameOver = false;
+  phase = "placing";
+  winningLine = [];
+  computerThinking = false;
+
+  document.getElementById("message").classList.remove("show");
+
+  showStatus("Player 1: Place a piece.");
+
+  renderBoard();
+}
+
+function restartGame() {
+  newGame();
+}
+
+function resetGame() {
+  document.getElementById("mode").value = "human";
+  newGame();
+}
+
+// INITIALIZE
+
+drawBoard();
+newGame();
+
+</script>
+
+</body>
+</html>
